@@ -637,7 +637,6 @@ function draw(){
       ${v.mode==="traidor"&&!v.isTraitor?`<div style="grid-column:1/-1">${A("accuse", IC.skull, "Acusar o servo do Diabo", v.revealed?"Já foi descoberto":"Acertou: ele morre e você ganha 10 · errou: perde o que pagou", v.revealed)}</div>`:""}
     </div>
     <button class="shoot" id="pass" ${mine?"":"disabled"}>Passar a vez</button>`}
-    <div class="card"><div class="quote">“${esc(DEVIL[v.log.length%DEVIL.length])}”</div><div class="log">${v.log.map(t=>`<div>${esc(t)}</div>`).join("")}</div></div>
     ${v.over?"":`<button class="btn ghost" id="exit">Sair da partida</button>`}`;
   if (rotFrom){ requestAnimationFrame(()=>requestAnimationFrame(()=>{ const r=document.getElementById("rot"); if(r) r.style.transform="rotate(0deg)"; })); }
   if (fx){ if(fx.k==="bang"){ sfx.bang(); const f=document.createElement("div"); f.className="redflash"; document.body.appendChild(f); setTimeout(()=>f.remove(),800); document.getElementById("stage").classList.add("shake"); }
