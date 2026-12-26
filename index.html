@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#140b0d">
-<title>Roleta do Diabo</title>
+<title>Roleta Russa</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg"><link rel="apple-touch-icon" href="icon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -397,7 +397,7 @@ const clean = () => history.replaceState(null,"",location.pathname+location.sear
 function home(){
   stopAll();
   const roomHash = (location.hash.match(/^#sala-([A-Z0-9]{4})$/)||[])[1];
-  app.innerHTML = `${SIGIL}<h1>Roleta do Diabo</h1>
+  app.innerHTML = `${SIGIL}<h1>Roleta Russa</h1>
     <div class="sub">Cada câmara aponta para um jogador. Espie, gire e faça alianças antes que a arma esquente.</div>
     ${roomHash?`<button class="btn" id="joinHash">${IC.globe} Entrar na sala ${roomHash}</button>`:""}
     <button class="btn ${roomHash?"ghost":""}" id="host">${IC.users} Criar sala</button>

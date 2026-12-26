@@ -1,4 +1,4 @@
-# Roleta do Diabo
+# Roleta Russa
 
 Roleta russa de 3 a 6 jogadores, com moedas para espiar e manipular o tambor. Feito para jogar online com amigos (sala com código, até 10 pessoas). O treino contra bots funciona offline.
 
