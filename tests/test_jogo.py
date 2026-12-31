@@ -87,6 +87,20 @@ try:
         h.wait_for_selector("#start:not([disabled])"); h.click("[id='hm-']"); gs[0].wait_for_selector("text=esquenta em 0:30"); h.click("#dv"); gs[0].wait_for_selector("text=desligado"); h.click("#dv"); gs[0].wait_for_selector("b:text-is('ligado')"); h.screenshot(path="/tmp/rd_sala.png"); h.click("#start")
         for g in gs: g.wait_for_selector(".stage")
         allp = [h] + gs
+        # ninguém joga no lugar de outro
+        assert all(set(p) <= {"name", "bot"} for p in gs[0].evaluate("net.lobby")), "um convidado não pode receber o id dos outros"
+        ids = h.evaluate("net.lobby.map(p=>p.id)"); espiar = "()=>net.host.send({k:'act', a:{t:'peekSec', s:1}})"
+        def moedas(i): h.evaluate("i=>{ G.turn=i; G.acted=false; G.players[i].coins=20; broadcast(); }", i); return "i=>G.players[i].coins"
+        ler = moedas(2); gs[0].evaluate("id=>net.host.send({k:'join', name:'Ana', pid:id})", ids[2]); gs[0].evaluate(espiar); time.sleep(.6)
+        assert h.evaluate(ler, 2) == 20 and gs[0].evaluate("ME") == 1, "a Ana não pode virar a Bia"
+        intruso = page(b); intruso.goto(URL + q); intruso.evaluate("code=>{ store.set('id','host'); return loadPeer().then(()=>connectGuest('Dono falso', code)); }", code)
+        intruso.wait_for_selector("text=Não deu para entrar"); intruso.close()
+        atrasado = page(b); atrasado.goto(URL + q + "#sala-" + code); atrasado.click("#joinHash"); atrasado.fill("#nm", "Davi"); atrasado.click("#go")
+        atrasado.wait_for_selector("text=A partida já começou"); atrasado.close()
+        # quem cai volta para o próprio lugar, com o mesmo id
+        gs[2].reload(); gs[2].click("#joinHash"); gs[2].fill("#nm", "Caio"); gs[2].click("#go"); gs[2].wait_for_selector(".stage")
+        assert gs[2].evaluate("ME") == 3 and not h.evaluate("G.players[3].bot"), "o Caio tem que voltar para o lugar dele"
+        h.evaluate("G.turn=0; G.players.forEach(p=>p.coins=5); broadcast()"); time.sleep(.4)
         # um segredo só aparece para quem espiou
         t = next(x for x in allp if x.query_selector("#pass") and "Sua vez" in x.inner_text(".status"))
         t.click('[data-a="peekSec"]'); t.click('[data-s="1"]'); t.wait_for_selector(".toast"); print("segredo:", t.inner_text(".toast"))

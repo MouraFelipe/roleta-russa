@@ -462,9 +462,14 @@ function openHost(nm, tries){
   peer.on("disconnected",()=>{ try{ peer.reconnect(); }catch(e){} });
   peer.on("connection",c=>{ c.on("data",m=>hostMsg(c,m)); c.on("close",()=>hostLeft(c)); });
 }
+/* O id de cada convidado é segredo entre ele e o dono da sala: é com ele que se volta para o próprio lugar.
+   Por isso ninguém recebe o id dos outros, "host" e bots não entram por aqui, e uma conexão não troca de pessoa. */
 function hostMsg(c, m){
   if (m.k==="join"){
-    c.pid = m.pid || c.peer;
+    const pid=String(m.pid||"");
+    if (!/^g\w{8,}$/.test(pid)){ c.send({k:"err", msg:"Não deu para entrar. Atualize a página."}); return; }
+    if (c.pid && c.pid!==pid) return;
+    c.pid = pid;
     if (G){ const i=G.players.findIndex(p=>p.id===c.pid);
       if (i<0){ c.send({k:"err", msg:"A partida já começou"}); return; }
       net.conns[c.pid]=c; if(G.players[i].alive && G.players[i].bot){ G.players[i].bot=false; log(G,`${G.players[i].name} voltou.`); } broadcast(); return; }
@@ -480,7 +485,7 @@ function hostLeft(c){
   if (!G){ net.lobby=net.lobby.filter(p=>p.id!==c.pid); lobby(); sendLobby(); return; }
   const p=G.players.find(x=>x.id===c.pid); if(p && p.alive && !p.bot){ p.bot=true; log(G,`${p.name} caiu. Um bot joga no lugar até ele voltar.`); broadcast(); }
 }
-function sendLobby(){ Object.values(net.conns).forEach(c=>{ try{ c.send({k:"lobby", players:net.lobby, code:net.code, heatSec:net.heatSec, mode:net.mode, devil:net.devil}); }catch(e){} }); }
+function sendLobby(){ Object.values(net.conns).forEach(c=>{ try{ c.send({k:"lobby", players:net.lobby.map(p=>({name:p.name, bot:p.bot})), code:net.code, heatSec:net.heatSec, mode:net.mode, devil:net.devil}); }catch(e){} }); }
 function flushPriv(){ const q=G.priv; G.priv=[]; q.forEach(x=>{ if(MODE!=="guest" && x.i===ME) toast("Só você vê · "+x.msg); else { const c=Object.values(net.conns).find(c=>c.pid===G.players[x.i].id); if(c) try{ c.send({k:"priv", msg:x.msg}); }catch(e){} } }); }
 function broadcast(){ if(!G) return; flushPriv(); Object.values(net.conns).forEach(c=>{ const i=G.players.findIndex(p=>p.id===c.pid); try{ c.send({k:"state", v:viewFor(G,i)}); }catch(e){} }); refresh(); }
 function lobby(){
@@ -507,7 +512,7 @@ function joinScreen(code){
     if(!/^[A-Z0-9]{4}$/.test(cd)){ toast("O código tem 4 letras/números"); return; } withPeer(go, ()=>connectGuest(nm, cd)); };
 }
 function connectGuest(nm, cd){
-  let pid=store.get("pid", null); if(!pid){ pid="g"+now().toString(36)+rnd(1e6); store.set("pid", pid); }
+  let pid=store.get("id", null); if(!pid){ pid="g"+[...crypto.getRandomValues(new Uint32Array(4))].map(n=>n.toString(36)).join(""); store.set("id", pid); }
   const peer=new Peer(PEER_OPTS); net.peer=peer; net.code=cd; net.name=nm;
   peer.on("open",()=>{ const c=peer.connect("rdiabo-"+cd,{reliable:true}); net.host=c;
     c.on("open",()=>{ MODE="guest"; history.replaceState(null,"",location.pathname+location.search+"#sala-"+cd); c.send({k:"join", name:nm, pid}); });
@@ -522,7 +527,8 @@ function guestMsg(m){
   else if (m.k==="priv"){ toast(m.msg.startsWith("Câmara")?"Só você vê · "+m.msg:m.msg); }
   else if (m.k==="err"){ toast(m.msg); clean(); home(); }
 }
-function stopAll(){ clearTimeout(botTimer); clearInterval(tick); tick=null; if(net.peer){ try{ net.peer.destroy(); }catch(e){} }
+function stopAll(){ clearTimeout(botTimer); clearInterval(tick); tick=null; MODE=null; net.conns={};   // antes de desligar: quem sai ou é recusado não vê "a conexão caiu"
+  if(net.peer){ try{ net.peer.destroy(); }catch(e){} }
   net={peer:null, conns:{}, host:null, code:null, lobby:[], name:"", heatSec:store.get("heat",DEF.heatSec), mode:store.get("mode",DEF.mode), devil:store.get("devil",DEF.devil)}; G=null; V=null; MODE=null; pickMode=null; }
 
 /* ================== partida ================== */
